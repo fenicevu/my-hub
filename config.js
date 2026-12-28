@@ -1,4 +1,4 @@
 window.HUB_CONFIG = {
-  supabaseUrl: "https://YOUR_PROJECT.supabase.co",
-  supabaseAnonKey: "YOUR_ANON_KEY",
+  supabaseUrl: "https://exmxefeuzckqyflhnugb.supabase.co",
+  supabaseAnonKey: "sb_publishable_HTUEBJvYqw9qpr24JbhtRw_JoGqsV0D",
 };
