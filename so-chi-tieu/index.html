@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Chi tiêu" />
+  <meta name="theme-color" content="#000000" />
+  <title>Sổ chi tiêu</title>
+  <script src="../config.js"></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #111114;
+      --field: #1b1b20;
+      --border: #26262d;
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --soft: rgba(255, 255, 255, 0.72);
+      --track: rgba(255, 255, 255, 0.16);
+      --danger: #ff7b7b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      min-height: 100vh;
+    }
+    body {
+      padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px);
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .top-left { display: flex; align-items: center; gap: 10px; }
+    .back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      padding: 4px 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    .date { font-size: 13px; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .summary { display: flex; align-items: center; gap: 16px; }
+    .ring-wrap { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+    .ring-wrap svg { width: 96px; height: 96px; transform: rotate(-90deg); }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .ring-spent { font-size: 18px; font-weight: 700; line-height: 1.1; }
+    .ring-pct { font-size: 11px; color: var(--soft); margin-top: 2px; }
+    .stats { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .stat-row span:first-child { color: var(--muted); }
+    .stat-row strong { font-weight: 600; color: var(--text); }
+    .limit-btn {
+      cursor: pointer;
+      text-decoration: underline dotted rgba(255, 255, 255, 0.45);
+      text-underline-offset: 3px;
+    }
+    .warn { color: var(--danger) !important; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%;
+      background: var(--field);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 14px;
+      font-size: 16px;
+      outline: none;
+    }
+    input:focus { border-color: rgba(255, 255, 255, 0.55); }
+    .group { margin-bottom: 12px; }
+    .preview { min-height: 16px; margin-top: 5px; font-size: 12px; color: var(--muted); }
+    .preview.ok { color: var(--text); font-weight: 600; }
+    .preview.err { color: var(--danger); }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 13px;
+      background: #ffffff;
+      color: #000000;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; }
+    .list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .list-head h2 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--soft);
+      text-transform: uppercase;
+    }
+    .refresh { background: none; border: none; color: var(--muted); font-size: 12px; padding: 4px 6px; cursor: pointer; }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-top: 1px solid var(--border);
+      gap: 10px;
+    }
+    .item:first-child { border-top: none; padding-top: 2px; }
+    .item-left { min-width: 0; flex: 1; }
+    .item-note { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-time { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .item-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .item-amt { font-size: 14.5px; font-weight: 600; }
+    .del-btn {
+      background: var(--field);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .del-btn:active { color: var(--danger); border-color: var(--danger); }
+    .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 16px 0 8px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom) + 20px);
+      transform: translateX(-50%);
+      background: #1c1c21;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="top-left">
+      <a class="back" href="../">Hub</a>
+      <h1>Sổ chi tiêu</h1>
+    </div>
+    <div class="date" id="todayLabel"></div>
+  </div>
+
+  <div class="card summary">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="var(--track)" stroke-width="9"></circle>
+        <circle id="ringArc" cx="50" cy="50" r="42" fill="none" stroke="#ffffff" stroke-width="9"
+                stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="ring-spent" id="ringSpent">0đ</div>
+        <div class="ring-pct" id="ringPct">0%</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat-row">
+        <span>Hạn mức ngày</span>
+        <strong id="limitVal" class="limit-btn" title="Chạm để sửa hạn mức">100k</strong>
+      </div>
+      <div class="stat-row"><span id="remainLabel">Còn lại</span><strong id="remainVal">100k</strong></div>
+      <div class="stat-row"><span>Tổng tháng</span><strong id="monthVal">0đ</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="group">
+      <label for="amount">Số tiền (VD: 35 = 35k, 120k, 1.2tr)</label>
+      <input id="amount" type="text" inputmode="decimal" placeholder="Nhập số tiền..." />
+      <div class="preview" id="preview">Chưa nhập số tiền</div>
+    </div>
+    <div class="group">
+      <label for="note">Ghi chú</label>
+      <input id="note" type="text" placeholder="Cà phê, ăn sáng, gửi xe..." />
+    </div>
+    <button class="btn" id="saveBtn">Lưu khoản chi</button>
+  </div>
+
+  <div class="card">
+    <div class="list-head">
+      <h2>Hôm nay (<span id="countVal">0</span>)</h2>
+      <button class="refresh" id="refreshBtn">Làm mới</button>
+    </div>
+    <div id="listBox"><div class="empty">Đang tải...</div></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const { supabaseUrl, supabaseAnonKey } = window.HUB_CONFIG;
+    const HEADERS = {
+      apikey: supabaseAnonKey,
+      Authorization: `Bearer ${supabaseAnonKey}`,
+      "Content-Type": "application/json",
+    };
+
+    let dailyLimit = 100000;
+
+    const amountEl = document.getElementById("amount");
+    const noteEl = document.getElementById("note");
+    const previewEl = document.getElementById("preview");
+    const saveBtn = document.getElementById("saveBtn");
+    const listBox = document.getElementById("listBox");
+    const toastEl = document.getElementById("toast");
+    const limitValEl = document.getElementById("limitVal");
+
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const monthPrefix = todayKey.slice(0, 7);
+
+    document.getElementById("todayLabel").textContent = now.toLocaleDateString("vi-VN", {
+      weekday: "short", day: "2-digit", month: "2-digit"
+    });
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function formatShort(vnd) {
+      const abs = Math.abs(vnd);
+      if (abs >= 1000000) {
+        return (vnd / 1000000).toFixed(abs % 1000000 === 0 ? 0 : 1).replace(".", ",") + "tr";
+      }
+      if (abs >= 1000) return `${Math.round(vnd / 1000)}k`;
+      return `${vnd}đ`;
+    }
+
+    function formatFull(vnd) {
+      return vnd.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "đ";
+    }
+
+    function parseAmount(raw) {
+      if (!raw) return null;
+      const s = raw.trim().toLowerCase().replace(/\s+/g, "");
+      if (!s) return null;
+      if (s.endsWith("tr")) {
+        const n = parseFloat(s.slice(0, -2).replace(",", "."));
+        return Number.isFinite(n) && n > 0 ? Math.round(n * 1000000) : null;
+      }
+      if (s.endsWith("k")) {
+        const n = parseFloat(s.slice(0, -1).replace(",", "."));
+        return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) : null;
+      }
+      const digits = s.replace(/[.,]/g, "");
+      const n = parseInt(digits, 10);
+      if (!Number.isFinite(n) || n <= 0) return null;
+      return n < 1000 ? n * 1000 : n;
+    }
+
+    function updatePreview() {
+      const val = parseAmount(amountEl.value);
+      if (!amountEl.value.trim()) {
+        previewEl.className = "preview";
+        previewEl.textContent = "Chưa nhập số tiền";
+        return null;
+      }
+      if (!val) {
+        previewEl.className = "preview err";
+        previewEl.textContent = "Số tiền chưa hợp lệ";
+        return null;
+      }
+      previewEl.className = "preview ok";
+      previewEl.textContent = "Sẽ lưu: " + formatFull(val);
+      return val;
+    }
+
+    amountEl.addEventListener("input", updatePreview);
+
+    function renderSummary(todayList, monthTotal) {
+      const spent = todayList.reduce((acc, x) => acc + x.amount, 0);
+      const remain = dailyLimit - spent;
+      const isOver = remain < 0;
+      const ratio = dailyLimit > 0 ? spent / dailyLimit : 0;
+      const clamped = Math.max(0, Math.min(1, ratio));
+      const circum = 263.89;
+
+      const arc = document.getElementById("ringArc");
+      arc.setAttribute("stroke-dashoffset", String(circum * (1 - clamped)));
+      arc.setAttribute("stroke", isOver ? "var(--danger)" : "#ffffff");
+
+      const spentEl = document.getElementById("ringSpent");
+      spentEl.textContent = formatShort(spent);
+      spentEl.className = isOver ? "ring-spent warn" : "ring-spent";
+
+      document.getElementById("ringPct").textContent = `${Math.round(ratio * 100)}%`;
+      document.getElementById("remainLabel").textContent = isOver ? "Vượt mức" : "Còn lại";
+      const remainEl = document.getElementById("remainVal");
+      remainEl.textContent = formatShort(Math.abs(remain));
+      remainEl.className = isOver ? "warn" : "";
+      document.getElementById("monthVal").textContent = formatShort(monthTotal);
+      document.getElementById("countVal").textContent = todayList.length;
+      limitValEl.textContent = formatShort(dailyLimit);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function loadLimit() {
+      try {
+        const res = await fetch(
+          `${supabaseUrl}/rest/v1/settings?key=eq.daily_limit&select=value`,
+          { headers: HEADERS }
+        );
+        if (res.ok) {
+          const rows = await res.json();
+          if (rows.length > 0 && Number(rows[0].value) > 0) {
+            dailyLimit = Number(rows[0].value);
+          }
+        }
+      } catch (e) {}
+      limitValEl.textContent = formatShort(dailyLimit);
+    }
+
+    async function saveLimit(newVal) {
+      const res = await fetch(`${supabaseUrl}/rest/v1/settings`, {
+        method: "POST",
+        headers: { ...HEADERS, Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({ key: "daily_limit", value: String(newVal) }),
+      });
+      if (!res.ok) throw new Error("Lỗi lưu hạn mức");
+      dailyLimit = newVal;
+      limitValEl.textContent = formatShort(dailyLimit);
+      showToast(`Đã đổi hạn mức: ${formatShort(dailyLimit)}`);
+      await loadExpenses();
+    }
+
+    limitValEl.addEventListener("click", async () => {
+      const raw = prompt("Nhập hạn mức ngày mới (VD: 150 = 150k, 200k, 1.5tr):", formatShort(dailyLimit));
+      if (!raw) return;
+      const val = parseAmount(raw);
+      if (!val) { showToast("Số tiền chưa hợp lệ"); return; }
+      try {
+        await saveLimit(val);
+      } catch (e) {
+        showToast("Lưu hạn mức thất bại");
+      }
+    });
+
+    async function loadExpenses() {
+      try {
+        const res = await fetch(
+          `${supabaseUrl}/rest/v1/expenses?date=like.${monthPrefix}*&order=id.desc`,
+          { headers: HEADERS }
+        );
+        if (!res.ok) throw new Error("Lỗi tải dữ liệu");
+        const rows = await res.json();
+        const todayList = rows.filter((r) => r.date === todayKey);
+        const monthTotal = rows.reduce((acc, r) => acc + r.amount, 0);
+
+        renderSummary(todayList, monthTotal);
+
+        if (todayList.length === 0) {
+          listBox.innerHTML = `<div class="empty">Hôm nay chưa có khoản chi nào</div>`;
+          return;
+        }
+        listBox.innerHTML = todayList.map((item) => `
+          <div class="item">
+            <div class="item-left">
+              <div class="item-note">${escapeHtml(item.note)}</div>
+              <div class="item-time">${escapeHtml(item.time)}</div>
+            </div>
+            <div class="item-right">
+              <div class="item-amt">${formatShort(item.amount)}</div>
+              <button class="del-btn" data-id="${item.id}">Xóa</button>
+            </div>
+          </div>
+        `).join("");
+
+        listBox.querySelectorAll(".del-btn").forEach((btn) => {
+          btn.addEventListener("click", () => deleteExpense(btn.dataset.id));
+        });
+      } catch (err) {
+        listBox.innerHTML = `<div class="empty">Không kết nối được Supabase</div>`;
+      }
+    }
+
+    async function addExpense() {
+      const amount = updatePreview();
+      if (!amount) { amountEl.focus(); return; }
+      const d = new Date();
+      const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      const note = noteEl.value.trim() || "Chi tiêu";
+
+      saveBtn.disabled = true;
+      try {
+        const res = await fetch(`${supabaseUrl}/rest/v1/expenses`, {
+          method: "POST",
+          headers: { ...HEADERS, Prefer: "return=minimal" },
+          body: JSON.stringify({ date: todayKey, time, amount, note }),
+        });
+        if (!res.ok) throw new Error("Lỗi lưu");
+        amountEl.value = "";
+        noteEl.value = "";
+        updatePreview();
+        showToast(`Đã lưu ${formatShort(amount)}`);
+        await loadExpenses();
+      } catch (err) {
+        showToast("Lưu thất bại");
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+
+    async function deleteExpense(id) {
+      try {
+        const res = await fetch(`${supabaseUrl}/rest/v1/expenses?id=eq.${id}`, {
+          method: "DELETE",
+          headers: HEADERS,
+        });
+        if (!res.ok) throw new Error("Lỗi xóa");
+        showToast("Đã xóa");
+        await loadExpenses();
+      } catch (err) {
+        showToast("Xóa thất bại");
+      }
+    }
+
+    saveBtn.addEventListener("click", addExpense);
+    document.getElementById("refreshBtn").addEventListener("click", () => loadLimit().then(loadExpenses));
+    loadLimit().then(loadExpenses);
+  </script>
+</body>
+</html>
